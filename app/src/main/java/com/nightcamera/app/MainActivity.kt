@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        fun button(label: String, action: () -> Unit) = Button(this).apply {
+        fun button(label: String, action: (Button) -> Unit) = Button(this).apply {
             text = label
             textSize = 12f
             setOnClickListener { action(this) }
