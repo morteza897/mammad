@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         fun button(label: String, action: () -> Unit) = Button(this).apply {
             text = label
             textSize = 12f
-            setOnClickListener { action() }
+            setOnClickListener { action(this) }
         }
         val controls = row()
         controls.addView(button("عکس گرفتن") { takePhoto() }, LinearLayout.LayoutParams(0, -2, 1f))
