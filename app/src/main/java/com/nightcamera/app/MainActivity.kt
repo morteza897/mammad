@@ -3,6 +3,7 @@ package com.nightcamera.app
 import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
+import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -77,64 +78,156 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun buildInterface() {
+        val page = 0xFF090D0B.toInt()
+        val panel = 0xFF141B17.toInt()
+        val accent = 0xFFB7E38A.toInt()
+        val muted = 0xFF9BA99E.toInt()
+
+        fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+        fun rounded(color: Int, radius: Int = 16, stroke: Int = 0): GradientDrawable =
+            GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = dp(radius).toFloat()
+                if (stroke != 0) setStroke(dp(1), stroke)
+            }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF101510.toInt())
+            setBackgroundColor(page)
+            setPadding(dp(14), dp(10), dp(14), dp(12))
             layoutParams = ViewGroup.LayoutParams(-1, -1)
         }
-        val header = TextView(this).apply {
-            text = "NIGHT CAMERA  •  PRO"
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFB7D69A.toInt())
-            setPadding(8, 12, 8, 12)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(5), dp(4), dp(12))
+        }
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        brand.addView(TextView(this).apply {
+            text = "NIGHT CAMERA"
+            textSize = 21f
+            setTextColor(accent)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            letterSpacing = 0.08f
+        })
+        brand.addView(TextView(this).apply {
+            text = "MOBILE PHOTOGRAPHY  •  PRO"
+            textSize = 9f
+            setTextColor(muted)
+            letterSpacing = 0.13f
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "●  READY"
+            textSize = 10f
+            setTextColor(accent)
+            background = rounded(0xFF1D2A20.toInt(), 20)
+            setPadding(dp(11), dp(7), dp(11), dp(7))
+        })
+
+        val previewFrame = android.widget.FrameLayout(this).apply {
+            background = rounded(0xFF202720.toInt(), 20, 0xFF354238.toInt())
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f).apply {
+                bottomMargin = dp(12)
+            }
         }
         previewView = PreviewView(this).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
-            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
+        previewFrame.addView(previewView, android.widget.FrameLayout.LayoutParams(-1, -1))
+        val previewTag = TextView(this).apply {
+            text = "LIVE VIEW"
+            textSize = 9f
+            setTextColor(0xFFFFFFFF.toInt())
+            background = rounded(0x99000000.toInt(), 8)
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+        }
+        previewFrame.addView(previewTag, android.widget.FrameLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.TOP or Gravity.START
+            setMargins(dp(10), dp(10), 0, 0)
+        })
+
         status = TextView(this).apply {
-            text = "در حال آماده‌سازی..."
+            text = "در حال آماده‌سازی دوربین..."
+            textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(0xFFD7DFD1.toInt())
-            setPadding(6, 8, 6, 8)
+            setTextColor(0xFFDCE8DE.toInt())
+            background = rounded(panel, 12, 0xFF26352A.toInt())
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(10)
+            }
         }
-        fun row() = LinearLayout(this).apply {
+
+        fun row(top: Int = 0) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(top)
+            }
         }
-        fun button(label: String, action: (Button) -> Unit) = Button(this).apply {
-            text = label
-            textSize = 12f
-            setOnClickListener { action(this) }
+
+        fun button(label: String, primary: Boolean = false, action: (Button) -> Unit) =
+            Button(this).apply {
+                text = label
+                textSize = 12f
+                isAllCaps = false
+                minHeight = dp(46)
+                minimumHeight = dp(46)
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                setTextColor(if (primary) 0xFF10170F.toInt() else 0xFFE0E9E1.toInt())
+                background = rounded(
+                    if (primary) accent else 0xFF202A23.toInt(),
+                    14,
+                    if (primary) 0 else 0xFF35463A.toInt()
+                )
+                stateListAnimator = null
+                setOnClickListener { action(this) }
+            }
+
+        fun addWeighted(target: LinearLayout, view: Button, weight: Float = 1f) {
+            target.addView(view, LinearLayout.LayoutParams(0, -2, weight).apply {
+                marginStart = dp(3)
+                marginEnd = dp(3)
+            })
         }
-        val controls = row()
-        controls.addView(button("عکس گرفتن") { takePhoto() }, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(button("جلو / عقب") {
+
+        val mainControls = row()
+        addWeighted(mainControls, button("●  عکس گرفتن", true) { takePhoto() }, 1.35f)
+        addWeighted(mainControls, button("تعویض دوربین") {
             useFrontCamera = !useFrontCamera
             startCamera()
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        val settings = row()
-        settings.addView(button("ضد لرزش: روشن") {
+        })
+
+        val settings = row(7)
+        addWeighted(settings, button("ضد لرزش: روشن") {
             antiShake = !antiShake
-            (it as Button).text = if (antiShake) "ضد لرزش: روشن" else "ضد لرزش: خاموش"
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        settings.addView(button("فلاش") {
+            it.text = if (antiShake) "ضد لرزش: روشن" else "ضد لرزش: خاموش"
+        })
+        addWeighted(settings, button("فلاش: خاموش") {
             flashEnabled = !flashEnabled
-            imageCapture?.flashMode = if (flashEnabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
-            (it as Button).text = if (flashEnabled) "فلاش: روشن" else "فلاش: خاموش"
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        val zoom = row()
-        zoom.addView(button("− زوم") { changeZoom(0.8f) }, LinearLayout.LayoutParams(0, -2, 1f))
-        zoom.addView(button("+ زوم") { changeZoom(1.25f) }, LinearLayout.LayoutParams(0, -2, 1f))
-        zoom.addView(button("نوردهی +") { changeExposure(1) }, LinearLayout.LayoutParams(0, -2, 1f))
-        zoom.addView(button("نوردهی −") { changeExposure(-1) }, LinearLayout.LayoutParams(0, -2, 1f))
+            imageCapture?.flashMode =
+                if (flashEnabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+            it.text = if (flashEnabled) "فلاش: روشن" else "فلاش: خاموش"
+        })
+
+        val adjustments = row(7)
+        addWeighted(adjustments, button("− زوم") { changeZoom(0.8f) })
+        addWeighted(adjustments, button("+ زوم") { changeZoom(1.25f) })
+        addWeighted(adjustments, button("نوردهی −") { changeExposure(-1) })
+        addWeighted(adjustments, button("نوردهی +") { changeExposure(1) })
+
         root.addView(header)
-        root.addView(previewView)
+        root.addView(previewFrame)
         root.addView(status)
-        root.addView(controls)
+        root.addView(mainControls)
         root.addView(settings)
-        root.addView(zoom)
+        root.addView(adjustments)
         setContentView(root)
     }
 
